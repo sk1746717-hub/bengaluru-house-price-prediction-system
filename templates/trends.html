@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price Trends | Bengaluru House Price Predictor</title>
+    <!-- Link to our modern glassmorphic stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Include Chart.js from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .trends-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin: 25px 0;
+        }
+        .trend-stat-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+        .trend-stat-card h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .trend-stat-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .trend-stat-growth {
+            color: var(--success-color);
+        }
+        .chart-container {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            margin-top: 25px;
+            box-shadow: inset 0 1px 1px rgba(255,255,255,0.02);
+        }
+        select option {
+            background-color: #1a1f36;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+    <main class="container wide-layout" style="max-width: 850px;">
+        <!-- NAVIGATION BAR: Glassmorphism tabs -->
+        <nav class="nav-bar">
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+            <div class="nav-links-wrapper" id="nav-links-wrapper">
+                <a href="/" class="nav-link">Home</a>
+                {% if session.get('user_id') %}
+                    <a href="/dashboard" class="nav-link">Dashboard</a>
+                    <a href="/search" class="nav-link">Search</a>
+                    <a href="/trends" class="nav-link active">Trends</a>
+                    <a href="/compare" class="nav-link">Compare</a>
+                    <a href="/history" class="nav-link">History</a>
+                    <a href="/admin" class="nav-link">Admin</a>
+                    <a href="/logout" class="nav-link">Logout</a>
+                {% else %}
+                    <a href="/search" class="nav-link">Search</a>
+                    <a href="/trends" class="nav-link active">Trends</a>
+                    <a href="/login" class="nav-link">Login</a>
+                    <a href="/register" class="nav-link">Register</a>
+                {% endif %}
+            </div>
+        </nav>
+
+        <!-- HEADER -->
+        <header>
+            <h1>Price Trends Analytics</h1>
+            <p>Select a Main Area to visualize historical pricing records and growth metrics over the last 5 years.</p>
+        </header>
+
+        <!-- AREA SELECTOR -->
+        <div class="prediction-form" style="padding: 25px; margin-bottom: 25px;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="area_select">Select Main Area</label>
+                <div class="input-wrapper select-wrapper">
+                    <select id="area_select" name="area_select">
+                        {% for area in areas %}
+                            <option value="{{ area }}" {% if area == selected_area %}selected{% endif %}>{{ area }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- TREND STATS CARDS -->
+        <div class="trends-stats-grid">
+            <!-- Growth rate card -->
+            <div class="trend-stat-card">
+                <h3>Average Growth</h3>
+                <div class="trend-stat-value trend-stat-growth" id="growth-value">
+                    +{{ avg_growth }}%
+                </div>
+            </div>
+            <!-- Highest point card -->
+            <div class="trend-stat-card">
+                <h3>Peak Rate (2026)</h3>
+                <div class="trend-stat-value" id="peak-value">
+                    ₹ {{ highest_trend }} / sqft
+                </div>
+            </div>
+            <!-- Lowest point card -->
+            <div class="trend-stat-card">
+                <h3>Baseline Rate (2021)</h3>
+                <div class="trend-stat-value" id="base-value" style="color: var(--accent-violet);">
+                    ₹ {{ lowest_trend }} / sqft
+                </div>
+            </div>
+        </div>
+
+        <!-- LINE CHART CONTAINER -->
+        <div class="chart-container">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 id="chart-title" style="font-size: 1.05rem; font-weight: 600; color: var(--text-primary);">
+                    {{ selected_area }} Pricing Trend (2021 - 2026)
+                </h3>
+                <span style="font-size: 0.8rem; color: var(--text-secondary);">₹ per Square Foot</span>
+            </div>
+            <canvas id="trendsChart" style="max-height: 350px; width: 100%;"></canvas>
+        </div>
+
+        <!-- FOOTER -->
+        <footer>
+            <p>Academic Analytics | Bengaluru Price Trends Database</p>
+        </footer>
+    </main>
+
+    <script>
+        const ctx = document.getElementById('trendsChart').getContext('2d');
+        let trendsChartObj = null;
+
+        // Initialize variables with Python context values
+        let yearsData = {{ years|tojson }};
+        let ratesData = {{ rates|tojson }};
+
+        // Create Gradient for line fill
+        function getGradient(c) {
+            const gradient = c.createLinearGradient(0, 0, 0, 300);
+            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+            gradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+            return gradient;
+        }
+
+        // Render Chart function
+        function renderChart(years, rates) {
+            if (trendsChartObj) {
+                trendsChartObj.destroy();
+            }
+
+            trendsChartObj = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: [{
+                        label: 'Average Price (₹/sqft)',
+                        data: rates,
+                        borderColor: '#6366f1',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#8b5cf6',
+                        pointBorderColor: '#ffffff',
+                        pointHoverRadius: 7,
+                        pointRadius: 5,
+                        fill: true,
+                        backgroundColor: getGradient(ctx),
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#111827',
+                            titleColor: '#f3f4f6',
+                            bodyColor: '#9ca3af',
+                            borderColor: 'rgba(255,255,255,0.08)',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return `₹ ${context.parsed.y} per sqft`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.04)'
+                            },
+                            ticks: {
+                                color: '#9ca3af',
+                                font: {
+                                    family: 'Outfit'
+                                }
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.04)'
+                            },
+                            ticks: {
+                                color: '#9ca3af',
+                                font: {
+                                    family: 'Outfit'
+                                },
+                                callback: function(value) {
+                                    return '₹' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initial render
+        renderChart(yearsData, ratesData);
+
+        // Handle area changes asynchronously
+        const areaSelect = document.getElementById('area_select');
+        const chartTitle = document.getElementById('chart-title');
+        const growthValue = document.getElementById('growth-value');
+        const peakValue = document.getElementById('peak-value');
+        const baseValue = document.getElementById('base-value');
+
+        areaSelect.addEventListener('change', function() {
+            const area = areaSelect.value;
+            
+            fetch(`/api/trends?area=${encodeURIComponent(area)}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    chartTitle.textContent = `${data.area} Pricing Trend (2021 - 2026)`;
+                    growthValue.textContent = `+${data.avg_growth}%`;
+                    peakValue.textContent = `₹ ${data.highest_trend} / sqft`;
+                    baseValue.textContent = `₹ ${data.lowest_trend} / sqft`;
+                    
+                    renderChart(data.years, data.rates);
+                })
+                .catch(err => {
+                    console.error('Error fetching trend details:', err);
+                });
+        });
+
+        // Mobile navbar menu toggle handler
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-links-wrapper');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function() {
+                    toggle.classList.toggle('open');
+                    menu.classList.toggle('active');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

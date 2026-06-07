@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction History | Bengaluru House Price Predictor</title>
+    <!-- Link to our modern glassmorphic stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <main class="container wide-layout" style="max-width: 940px;">
+        <!-- NAVIGATION BAR: Glassmorphism tabs -->
+        <nav class="nav-bar">
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+            <div class="nav-links-wrapper" id="nav-links-wrapper">
+                <a href="/" class="nav-link">Home</a>
+                {% if session.get('user_id') %}
+                    <a href="/dashboard" class="nav-link">Dashboard</a>
+                    <a href="/search" class="nav-link">Search</a>
+                    <a href="/trends" class="nav-link">Trends</a>
+                    <a href="/compare" class="nav-link">Compare</a>
+                    <a href="/history" class="nav-link active">History</a>
+                    <a href="/admin" class="nav-link">Admin</a>
+                    <a href="/logout" class="nav-link">Logout</a>
+                {% else %}
+                    <a href="/search" class="nav-link">Search</a>
+                    <a href="/trends" class="nav-link">Trends</a>
+                    <a href="/login" class="nav-link">Login</a>
+                    <a href="/register" class="nav-link">Register</a>
+                {% endif %}
+            </div>
+        </nav>
+
+        <header>
+            <h1>Prediction History Registry</h1>
+            <p>A persistent SQLite-backed registry tracking housing queries, side-by-side ML estimates, and evaluation certificates.</p>
+        </header>
+
+        <!-- ACTIONS & STATS -->
+        <div class="history-actions">
+            <div class="record-count">
+                Total Queries Logged: <strong>{{ history | length }}</strong>
+            </div>
+            {% if history | length > 0 %}
+            <a href="/export/csv" class="btn-csv-download" style="text-decoration: none;">
+                📥 Export History to CSV
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- HISTORY TABLE -->
+        <section class="history-table-wrapper">
+            {% if history | length > 0 %}
+            <div style="overflow-x: auto;">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Location</th>
+                            <th>Area</th>
+                            <th>BHK/Bath</th>
+                            <th>LR Price</th>
+                            <th>DT Price</th>
+                            <th>RF Price</th>
+                            <th>Final Est.</th>
+                            <th>Model</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in history %}
+                        <tr>
+                            <td class="text-nowrap">
+                                {{ record.timestamp.split(' ')[0] }}<br/>
+                                <small style="color: var(--text-secondary);">{{ record.timestamp.split(' ')[1] }}</small>
+                            </td>
+                            <td>
+                                <strong>
+                                    {% if record.main_area %}
+                                        {{ record.main_area }} ({{ record.sub_area }})
+                                    {% else %}
+                                        {{ record.location }}
+                                    {% endif %}
+                                </strong>
+                            </td>
+                            <td class="text-nowrap">{{ record.area | int }} sqft</td>
+                            <td class="text-nowrap">{{ record.bhk }} BHK / {{ record.bath }} Bath</td>
+                            <td class="text-nowrap">₹{{ "%.2f" | format(record.price_lr) }}L</td>
+                            <td class="text-nowrap">₹{{ "%.2f" | format(record.price_dt) }}L</td>
+                            <td class="text-nowrap">₹{{ "%.2f" | format(record.price_rf) }}L</td>
+                            <td class="text-nowrap text-success"><strong>₹{{ "%.2f" | format(record.predicted_price) }}L</strong></td>
+                            <td>
+                                {% if record.model_used == 'lr' %}
+                                <span class="model-badge badge-lr">LR</span>
+                                {% elif record.model_used == 'dt' %}
+                                <span class="model-badge badge-dt">DT</span>
+                                {% else %}
+                                <span class="model-badge badge-rf">RF</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="/export/pdf/{{ record.id }}" class="btn-table-pdf" title="Download PDF Report">
+                                    PDF
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <!-- EMPTY STATE -->
+            <div class="empty-state">
+                <div class="empty-icon">🗂️</div>
+                <h3>No Queries Logged Yet</h3>
+                <p>Submit house parameters on the estimator page to start logging records in this SQLite registry.</p>
+                <a href="/" class="submit-btn" style="display: inline-block; text-decoration: none; margin-top: 15px;">Estimate Price Now</a>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- FOOTER -->
+        <footer>
+            <p>CSE B.Tech Final Year Project Standard | SQLite Registry System</p>
+        </footer>
+    </main>
+
+    <!-- Mobile navbar menu toggle handler -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-links-wrapper');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function() {
+                    toggle.classList.toggle('open');
+                    menu.classList.toggle('active');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

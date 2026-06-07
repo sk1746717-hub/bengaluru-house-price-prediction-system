@@ -1,0 +1,23 @@
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Machine learning model artifact and dataset (if regenerated dynamically)
+# model.pkl
+
+# SQLite database file (contains user passwords and logs)
+predictions.db
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env
+
+# IDE configurations
+.idea/
+.vscode/
+*.swp
+*.swo

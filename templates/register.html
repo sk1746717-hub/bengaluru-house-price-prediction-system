@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | Bengaluru House Price Predictor</title>
+    <!-- Link to our modern glassmorphic stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <main class="container" style="max-width: 520px;">
+        <!-- NAVIGATION BAR: Glassmorphism tabs -->
+        <nav class="nav-bar">
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+            <div class="nav-links-wrapper" id="nav-links-wrapper">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/search" class="nav-link">Search</a>
+                <a href="/trends" class="nav-link">Trends</a>
+                <a href="/login" class="nav-link">Login</a>
+                <a href="/register" class="nav-link active">Register</a>
+            </div>
+        </nav>
+
+        <!-- HEADER -->
+        <header>
+            <h1>Create Account</h1>
+            <p>Register to log prediction history and analyze multiple cities.</p>
+        </header>
+
+        <!-- FLASH ALERTS -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alert-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- REGISTRATION FORM -->
+        <form id="register-form" action="/register" method="POST" class="prediction-form" novalidate>
+            <!-- Full Name -->
+            <div class="form-group">
+                <label for="full_name">Full Name <span>*</span></label>
+                <div class="input-wrapper">
+                    <input type="text" id="full_name" name="full_name" placeholder="John Doe" required>
+                </div>
+                <span id="name-error" class="error-msg">Please enter your full name.</span>
+            </div>
+
+            <!-- Email Address -->
+            <div class="form-group">
+                <label for="email">Email Address <span>*</span></label>
+                <div class="input-wrapper">
+                    <input type="email" id="email" name="email" placeholder="john@example.com" required>
+                </div>
+                <span id="email-error" class="error-msg">Please enter a valid email address.</span>
+            </div>
+
+            <!-- Username -->
+            <div class="form-group">
+                <label for="username">Username <span>*</span></label>
+                <div class="input-wrapper">
+                    <input type="text" id="username" name="username" placeholder="johndoe" required>
+                </div>
+                <span id="username-error" class="error-msg">Username must be at least 3 characters long.</span>
+            </div>
+
+            <!-- Password -->
+            <div class="form-group">
+                <label for="password">Password <span>*</span></label>
+                <div class="input-wrapper">
+                    <input type="password" id="password" name="password" placeholder="••••••••" required>
+                </div>
+                <span id="password-error" class="error-msg">Password must be at least 6 characters.</span>
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password <span>*</span></label>
+                <div class="input-wrapper">
+                    <input type="password" id="confirm_password" name="confirm_password" placeholder="••••••••" required>
+                </div>
+                <span id="confirm-error" class="error-msg">Passwords do not match.</span>
+            </div>
+
+            <!-- SUBMIT BUTTON -->
+            <button type="submit" class="submit-btn" style="margin-top: 10px;">
+                <span>Create Account</span>
+            </button>
+        </form>
+
+        <div style="margin-top: 25px; text-align: center; font-size: 0.9rem; color: var(--text-secondary);">
+            Already have an account? <a href="/login" style="color: var(--accent-indigo); text-decoration: none; font-weight: 500;">Login here</a>
+        </div>
+
+        <!-- FOOTER -->
+        <footer>
+            <p>CSE B.Tech Final Year Project Standard | User Register Interface</p>
+        </footer>
+    </main>
+
+    <!-- Frontend validation script -->
+    <script>
+        document.getElementById('register-form').addEventListener('submit', function(e) {
+            const nameInput = document.getElementById('full_name');
+            const emailInput = document.getElementById('email');
+            const userInput = document.getElementById('username');
+            const passInput = document.getElementById('password');
+            const confInput = document.getElementById('confirm_password');
+
+            let isValid = true;
+
+            // Clear errors
+            [nameInput, emailInput, userInput, passInput, confInput].forEach(el => el.classList.remove('input-invalid'));
+            document.querySelectorAll('.error-msg').forEach(el => el.style.display = 'none');
+
+            if (!nameInput.value.trim()) {
+                nameInput.classList.add('input-invalid');
+                document.getElementById('name-error').style.display = 'block';
+                isValid = false;
+            }
+
+            const emailVal = emailInput.value.trim();
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailVal || !emailRegex.test(emailVal)) {
+                emailInput.classList.add('input-invalid');
+                document.getElementById('email-error').style.display = 'block';
+                isValid = false;
+            }
+
+            if (userInput.value.trim().length < 3) {
+                userInput.classList.add('input-invalid');
+                document.getElementById('username-error').style.display = 'block';
+                isValid = false;
+            }
+
+            if (passInput.value.length < 6) {
+                passInput.classList.add('input-invalid');
+                document.getElementById('password-error').style.display = 'block';
+                isValid = false;
+            }
+
+            if (passInput.value !== confInput.value || !confInput.value) {
+                confInput.classList.add('input-invalid');
+                document.getElementById('confirm-error').style.display = 'block';
+                isValid = false;
+            }
+
+            if (!isValid) {
+                e.preventDefault();
+            }
+        });
+
+        // Mobile navbar menu toggle handler
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-links-wrapper');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function() {
+                    toggle.classList.toggle('open');
+                    menu.classList.toggle('active');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

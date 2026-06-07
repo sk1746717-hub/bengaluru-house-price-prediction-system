@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bengaluru House Price Predictor</title>
+    <!-- Link to our modern glassmorphic stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <main class="container {% if session.get('user_id') %}wide-layout{% endif %}">
+        <!-- NAVIGATION BAR: Glassmorphism tabs -->
+        <nav class="nav-bar">
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+            <div class="nav-links-wrapper" id="nav-links-wrapper">
+                <a href="/" class="nav-link active">Home</a>
+                {% if session.get('user_id') %}
+                    <a href="/dashboard" class="nav-link">Dashboard</a>
+                    <a href="/search" class="nav-link">Search</a>
+                    <a href="/trends" class="nav-link">Trends</a>
+                    <a href="/compare" class="nav-link">Compare</a>
+                    <a href="/history" class="nav-link">History</a>
+                    <a href="/admin" class="nav-link">Admin</a>
+                    <a href="/logout" class="nav-link">Logout</a>
+                {% else %}
+                    <a href="/search" class="nav-link">Search</a>
+                    <a href="/trends" class="nav-link">Trends</a>
+                    <a href="/login" class="nav-link">Login</a>
+                    <a href="/register" class="nav-link">Register</a>
+                {% endif %}
+            </div>
+        </nav>
+
+        <!-- HEADER: Title and short description -->
+        <header>
+            <h1>Bengaluru House Price Predictor</h1>
+            <p>Enter the property details below to estimate its market price in Lakhs (₹ 100,000s) using our trained Linear Regression model.</p>
+        </header>
+
+        <!-- PREDICTION FORM: Sends data asynchronously via JavaScript -->
+        <form id="predictor-form" class="prediction-form" novalidate>
+            
+            <!-- GRID LAYOUT (3 columns): Area, Main Area, Property Type -->
+            <div class="form-grid-three">
+                
+                <!-- Input: Area in Square Feet -->
+                <div class="form-group">
+                    <label for="total_sqft">Area (Square Feet) <span>*</span></label>
+                    <div class="input-wrapper">
+                        <input 
+                            type="number" 
+                            id="total_sqft" 
+                            name="total_sqft" 
+                            placeholder="e.g. 1500" 
+                            required 
+                            min="200" 
+                            max="10000"
+                        >
+                    </div>
+                    <span id="sqft-error" class="error-msg">Please enter a valid area between 200 and 10,000 sqft.</span>
+                </div>
+
+                <!-- Input: Main Area (Dropdown select) -->
+                <div class="form-group">
+                    <label for="main_area">Main Area <span>*</span></label>
+                    <div class="input-wrapper select-wrapper">
+                        <select id="main_area" name="main_area" required>
+                            <option value="" disabled selected>Select Main Area...</option>
+                            {% for area in areas %}
+                                <option value="{{ area }}">{{ area }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <span id="main-area-error" class="error-msg">Please select a valid main area.</span>
+                </div>
+
+                <!-- Input: Property Type (Dropdown select) -->
+                <div class="form-group">
+                    <label for="property_type">Property Type <span>*</span></label>
+                    <div class="input-wrapper select-wrapper">
+                        <select id="property_type" name="property_type" required>
+                            <option value="" disabled selected>Select Type...</option>
+                            <option value="Apartment">Apartment</option>
+                            <option value="Villa">Villa</option>
+                            <option value="Independent House">Independent House</option>
+                            <option value="Commercial Property">Commercial Property</option>
+                        </select>
+                    </div>
+                    <span id="property-type-error" class="error-msg">Please select a property type.</span>
+                </div>
+
+            </div>
+
+            <!-- GRID LAYOUT (3 columns): Sub-Area, BHK, and Bathrooms -->
+            <div class="form-grid-three">
+                
+                <!-- Input: Sub-Area (Dropdown select) -->
+                <div class="form-group">
+                    <label for="sub_area">Sub-Area <span>*</span></label>
+                    <div class="input-wrapper select-wrapper">
+                        <select id="sub_area" name="sub_area" required>
+                            <option value="" disabled selected>Select Sub-Area...</option>
+                        </select>
+                    </div>
+                    <span id="sub-area-error" class="error-msg">Please select a valid sub-area.</span>
+                </div>
+
+                <!-- Input: Bedrooms (BHK) -->
+                <div class="form-group">
+                    <label for="bhk">Bedrooms <span>*</span></label>
+                    <div class="input-wrapper">
+                        <input 
+                            type="number" 
+                            id="bhk" 
+                            name="bhk" 
+                            placeholder="e.g. 3" 
+                            required 
+                            min="1" 
+                            max="10"
+                        >
+                    </div>
+                    <span id="bhk-error" class="error-msg">1 to 10 BHK.</span>
+                </div>
+
+                <!-- Input: Bathrooms -->
+                <div class="form-group">
+                    <label for="bath">Bathrooms <span>*</span></label>
+                    <div class="input-wrapper">
+                        <input 
+                            type="number" 
+                            id="bath" 
+                            name="bath" 
+                            placeholder="e.g. 2" 
+                            required 
+                            min="1" 
+                            max="10"
+                        >
+                    </div>
+                    <span id="bath-error" class="error-msg">1 to 10.</span>
+                </div>
+
+            </div>
+
+            <!-- SUBMIT BUTTON: Styled with gradients and subtle hover scales -->
+            <button type="submit" id="predict-btn" class="submit-btn">
+                <span id="btn-text">Estimate Price</span>
+                <div id="btn-spinner" class="spinner"></div>
+            </button>
+
+        </form>
+
+        <!-- RESULT SECTION: Animated into view after prediction resolves -->
+        <section id="result-section" class="result-section">
+            <h3>Estimated House Price (Best Model Estimate)</h3>
+            <div id="price-display" class="price-display">₹ 0.00 Lakhs</div>
+            <!-- Dynamic location matches and warning banners -->
+            <div id="matched-location-display" class="matched-location" style="margin-top: 5px; font-size: 0.95rem; color: var(--text-primary);"></div>
+            <div id="fallback-message-box" class="fallback-banner" style="display: none; margin-top: 12px; padding: 10px 14px; background: rgba(245, 158, 11, 0.1); border: 1px dashed rgba(245, 158, 11, 0.4); border-radius: var(--radius-md); color: #fbbf24; font-size: 0.85rem; text-align: left; line-height: 1.4;"></div>
+            
+            <!-- PDF Download Action Button -->
+            <div style="margin-top: 20px; display: flex; justify-content: center; gap: 12px;">
+                <a id="download-pdf-btn" href="#" class="btn-secondary" style="display: none; text-decoration: none;">
+                    📥 Download PDF Evaluation Report
+                </a>
+            </div>
+            
+            <!-- MODEL COMPARISON CARDS (Side-by-side pricing results) -->
+            <div class="comparison-container">
+                <h4 style="font-size: 1rem; color: var(--text-secondary); margin-bottom: 12px; font-weight: 500;">Multi-Model Predictions Comparison</h4>
+                <div class="comparison-grid">
+                    <!-- Linear Regression Card -->
+                    <div id="card-pred-lr" class="comp-card">
+                        <h5>Linear Regression</h5>
+                        <div id="val-pred-lr" class="comp-val">₹ 0.00 Lakhs</div>
+                    </div>
+                    <!-- Decision Tree Card -->
+                    <div id="card-pred-dt" class="comp-card">
+                        <h5>Decision Tree</h5>
+                        <div id="val-pred-dt" class="comp-val">₹ 0.00 Lakhs</div>
+                    </div>
+                    <!-- Random Forest Card -->
+                    <div id="card-pred-rf" class="comp-card">
+                        <h5>Random Forest</h5>
+                        <div id="val-pred-rf" class="comp-val">₹ 0.00 Lakhs</div>
+                    </div>
+                </div>
+                <div id="best-model-explanation" style="margin-top: 15px; font-size: 0.8rem; color: var(--text-secondary); font-style: italic;">
+                    * The highlighted card indicates the price predicted by our best-performing model based on R² validation score.
+                </div>
+            </div>
+
+            <!-- SIMILAR PROPERTIES RECOMMENDATION SECTION -->
+            <div id="recommendations-container" style="margin-top: 25px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 20px; display: none;">
+                <h4 style="font-size: 1.1rem; color: var(--text-primary); margin-bottom: 15px; font-weight: 600; text-align: left;">Similar Properties You May Like</h4>
+                <div id="recommendations-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; text-align: left;">
+                    <!-- Injected dynamically via JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- MODEL PERFORMANCE DASHBOARD -->
+        <section class="dashboard-section">
+            <h2>Model Performance Dashboard</h2>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); text-align: center; margin-top: -15px; margin-bottom: 25px;">
+                These metrics represent validation checks computed on a testing partition (20% of the dataset) after model training.
+            </p>
+            <div class="metrics-grid">
+                <!-- Card 1: Linear Regression -->
+                <div class="metric-card {% if best_model == 'lr' %}best-highlight{% endif %}">
+                    <h3>Linear Regression</h3>
+                    <div class="metric-value">R² Score: <span>{{ (metrics['lr']['r2'] * 100) | round(2) }}%</span></div>
+                    <div class="metric-detail">MAE: <span>{{ metrics['lr']['mae'] }} Lakhs</span></div>
+                    <div class="metric-detail">RMSE: <span>{{ metrics['lr']['rmse'] }} Lakhs</span></div>
+                    {% if best_model == 'lr' %}<div class="best-badge">★ Best Performing</div>{% endif %}
+                </div>
+                <!-- Card 2: Decision Tree -->
+                <div class="metric-card {% if best_model == 'dt' %}best-highlight{% endif %}">
+                    <h3>Decision Tree</h3>
+                    <div class="metric-value">R² Score: <span>{{ (metrics['dt']['r2'] * 100) | round(2) }}%</span></div>
+                    <div class="metric-detail">MAE: <span>{{ metrics['dt']['mae'] }} Lakhs</span></div>
+                    <div class="metric-detail">RMSE: <span>{{ metrics['dt']['rmse'] }} Lakhs</span></div>
+                    {% if best_model == 'dt' %}<div class="best-badge">★ Best Performing</div>{% endif %}
+                </div>
+                <!-- Card 3: Random Forest -->
+                <div class="metric-card {% if best_model == 'rf' %}best-highlight{% endif %}">
+                    <h3>Random Forest</h3>
+                    <div class="metric-value">R² Score: <span>{{ (metrics['rf']['r2'] * 100) | round(2) }}%</span></div>
+                    <div class="metric-detail">MAE: <span>{{ metrics['rf']['mae'] }} Lakhs</span></div>
+                    <div class="metric-detail">RMSE: <span>{{ metrics['rf']['rmse'] }} Lakhs</span></div>
+                    {% if best_model == 'rf' %}<div class="best-badge">★ Best Performing</div>{% endif %}
+                </div>
+            </div>
+            <div style="margin-top: 20px; font-size: 0.82rem; color: var(--text-secondary); text-align: center; line-height: 1.5; padding: 0 10px;">
+                <strong>Academic Insight:</strong> Linear Regression performs best here because our generated price mechanics are constructed linearly. Decision Tree and Random Forest approximate these boundaries in discrete step-partitions, resulting in a slightly lower R² validation score.
+            </div>
+        </section>
+
+        <!-- FEATURE IMPORTANCE ANALYSIS -->
+        <section class="importance-section">
+            <h2>Feature Importance Analysis</h2>
+            <div class="importance-container">
+                <div class="importance-chart">
+                    <img src="{{ url_for('static', filename='feature_importance.png') }}?v=1" alt="Feature Importance Chart">
+                </div>
+                <div class="importance-desc">
+                    <p>The horizontal bar chart demonstrates how much weight the machine learning pipeline attributes to each parameter during estimation. These parameters are extracted from the <strong>Random Forest Regressor</strong>:</p>
+                    <ul>
+                        <li><strong>Area (sqft):</strong> Corresponds directly to property dimensions and base rate multiplication.</li>
+                        <li><strong>Location:</strong> Computes locality-specific premiums, representing the sum of all categorical encoding weights.</li>
+                        <li><strong>Bedrooms (BHK):</strong> Influences luxury layout sizing adjustments.</li>
+                        <li><strong>Bathrooms:</strong> Accounts for plumbing infrastructure and accessory premiums.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER: Credits -->
+        <footer>
+            <p>CSE B.Tech Final Year Project Standard | Powered by Flask & scikit-learn</p>
+        </footer>
+    </main>
+
+    <!-- Inject Area-SubArea mapping dictionary -->
+    <script>
+        const areaSubAreas = {{ area_sub_areas | tojson | safe }};
+        
+        // Dynamic Dropdown population handler
+        const mainAreaSelect = document.getElementById('main_area');
+        const subAreaSelect = document.getElementById('sub_area');
+        
+        mainAreaSelect.addEventListener('change', function() {
+            const selectedArea = this.value;
+            // Clear existing sub-areas except placeholder
+            subAreaSelect.innerHTML = '<option value="" disabled selected>Select Sub-Area...</option>';
+            
+            if (areaSubAreas[selectedArea]) {
+                areaSubAreas[selectedArea].forEach(sub => {
+                    const opt = document.createElement('option');
+                    opt.value = sub;
+                    opt.textContent = sub;
+                    subAreaSelect.appendChild(opt);
+                });
+            }
+        });
+    </script>
+
+    <!-- CLIENT SIDE SCRIPT: AJAX prediction handler -->
+    <script>
+        document.getElementById('predictor-form').addEventListener('submit', async function(e) {
+            // Prevent default HTML form reload behavior to give a modern fluid feel
+            e.preventDefault();
+
+            // 1. Gather element references
+            const sqftInput = document.getElementById('total_sqft');
+            const mainAreaSelect = document.getElementById('main_area');
+            const subAreaSelect = document.getElementById('sub_area');
+            const propertyTypeSelect = document.getElementById('property_type');
+            const bhkInput = document.getElementById('bhk');
+            const bathInput = document.getElementById('bath');
+            
+            const submitBtn = document.getElementById('predict-btn');
+            const btnText = document.getElementById('btn-text');
+            const btnSpinner = document.getElementById('btn-spinner');
+            const resultSection = document.getElementById('result-section');
+            const priceDisplay = document.getElementById('price-display');
+            const matchedDisplay = document.getElementById('matched-location-display');
+            const fallbackBox = document.getElementById('fallback-message-box');
+            const downloadPdfBtn = document.getElementById('download-pdf-btn');
+
+            // 2. Clear previous error state classes
+            [sqftInput, mainAreaSelect, subAreaSelect, propertyTypeSelect, bhkInput, bathInput].forEach(el => {
+                el.classList.remove('input-invalid');
+            });
+            document.querySelectorAll('.error-msg').forEach(el => el.style.display = 'none');
+            fallbackBox.style.display = 'none';
+            fallbackBox.innerHTML = '';
+            matchedDisplay.innerHTML = '';
+            downloadPdfBtn.style.display = 'none';
+
+            // 3. Validation
+            let isValid = true;
+
+            const sqftVal = parseFloat(sqftInput.value);
+            if (isNaN(sqftVal) || sqftVal < 200 || sqftVal > 10000) {
+                sqftInput.classList.add('input-invalid');
+                document.getElementById('sqft-error').style.display = 'block';
+                isValid = false;
+            }
+
+            const mainAreaVal = mainAreaSelect.value;
+            if (!mainAreaVal) {
+                mainAreaSelect.classList.add('input-invalid');
+                document.getElementById('main-area-error').style.display = 'block';
+                isValid = false;
+            }
+
+            const subAreaVal = subAreaSelect.value;
+            if (!subAreaVal) {
+                subAreaSelect.classList.add('input-invalid');
+                document.getElementById('sub-area-error').style.display = 'block';
+                isValid = false;
+            }
+
+            const propertyTypeVal = propertyTypeSelect.value;
+            if (!propertyTypeVal) {
+                propertyTypeSelect.classList.add('input-invalid');
+                document.getElementById('property-type-error').style.display = 'block';
+                isValid = false;
+            }
+
+            const bhkVal = parseInt(bhkInput.value);
+            if (isNaN(bhkVal) || bhkVal < 1 || bhkVal > 10) {
+                bhkInput.classList.add('input-invalid');
+                document.getElementById('bhk-error').style.display = 'block';
+                isValid = false;
+            }
+
+            const bathVal = parseInt(bathInput.value);
+            if (isNaN(bathVal) || bathVal < 1 || bathVal > 10) {
+                bathInput.classList.add('input-invalid');
+                document.getElementById('bath-error').style.display = 'block';
+                isValid = false;
+            }
+
+            // Halt if validation fails
+            if (!isValid) return;
+
+            // 4. Update UI to Show Loading State
+            submitBtn.disabled = true;
+            btnText.style.display = 'none';
+            btnSpinner.style.display = 'block';
+            resultSection.classList.remove('show'); // Hide previous result
+
+            // 5. Send POST Request to Flask API
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        total_sqft: sqftVal,
+                        area: mainAreaVal,
+                        sub_area: subAreaVal,
+                        property_type: propertyTypeVal,
+                        bhk: bhkVal,
+                        bath: bathVal
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Success! Update estimated price and show section
+                    priceDisplay.textContent = `₹ ${data.predicted_price.toFixed(2)} Lakhs`;
+                    matchedDisplay.innerHTML = `Location Matched: <strong>${data.matched_location}</strong>`;
+                    
+                    if (data.message) {
+                        fallbackBox.innerHTML = `⚠️ ${data.message}`;
+                        fallbackBox.style.display = 'block';
+                    }
+                    
+                    // Update PDF download link if ID was generated
+                    if (data.id && data.id !== -1) {
+                        downloadPdfBtn.href = `/export/pdf/${data.id}`;
+                        downloadPdfBtn.style.display = 'inline-block';
+                    }
+                    
+                    // Update side-by-side comparison values
+                    document.getElementById('val-pred-lr').textContent = `₹ ${data.prices.lr.toFixed(2)} Lakhs`;
+                    document.getElementById('val-pred-dt').textContent = `₹ ${data.prices.dt.toFixed(2)} Lakhs`;
+                    document.getElementById('val-pred-rf').textContent = `₹ ${data.prices.rf.toFixed(2)} Lakhs`;
+                    
+                    // Highlight the best prediction card
+                    ['lr', 'dt', 'rf'].forEach(m => {
+                        document.getElementById(`card-pred-${m}`).classList.remove('highlight');
+                    });
+                    document.getElementById(`card-pred-${data.best_model}`).classList.add('highlight');
+                    
+                    // Set best model label
+                    const modelNameMap = {'lr': 'Linear Regression', 'dt': 'Decision Tree', 'rf': 'Random Forest'};
+                    const bestModelName = modelNameMap[data.best_model] || 'Linear Regression';
+                    document.getElementById('best-model-explanation').innerHTML = `* The highlighted card indicates the price predicted by our best-performing model (<strong>${bestModelName}</strong>) based on validation R² score.`;
+                    
+                    // Populate recommendations
+                    const recsContainer = document.getElementById('recommendations-container');
+                    const recsGrid = document.getElementById('recommendations-grid');
+                    recsGrid.innerHTML = '';
+                    
+                    if (data.recommendations && data.recommendations.length > 0) {
+                        data.recommendations.forEach(rec => {
+                            const priceText = rec.estimated_price < 100 
+                                ? `₹ ${rec.estimated_price.toFixed(2)} Lakhs`
+                                : `₹ ${(rec.estimated_price / 100).toFixed(2)} Crores`;
+                                
+                            const card = document.createElement('div');
+                            card.className = 'comp-card';
+                            card.style.padding = '15px';
+                            card.style.background = 'rgba(255,255,255,0.02)';
+                            card.style.textAlign = 'left';
+                            card.style.margin = '0';
+                            card.innerHTML = `
+                                <span class="property-tag" style="font-size: 0.7rem; padding: 2px 6px; margin-bottom: 8px; display: inline-block; background: rgba(99,102,241,0.15); color: #a5b4fc; border-radius: 4px;">${rec.property_type}</span>
+                                <h5 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 3px; color: var(--text-primary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;" title="${rec.main_area}">${rec.main_area}</h5>
+                                <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 8px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${rec.sub_area}</p>
+                                <div style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 8px;">🛏️ ${rec.bhk} BHK | 🛁 ${rec.bath} Bath | 📐 ${Math.round(rec.area_sqft)} sqft</div>
+                                <div style="font-size: 1.05rem; font-weight: 700; color: var(--success-color);">${priceText}</div>
+                            `;
+                            recsGrid.appendChild(card);
+                        });
+                        recsContainer.style.display = 'block';
+                    } else {
+                        recsContainer.style.display = 'none';
+                    }
+                    
+                    resultSection.classList.add('show');
+                } else {
+                    // Server returned an error (e.g. backend validation)
+                    alert(`Prediction Error: ${data.error || 'Server error occurred'}`);
+                }
+            } catch (err) {
+                // Network or fetch connection error
+                alert(`Connection Error: Could not connect to the Flask server. Please make sure the app is running!`);
+                console.error(err);
+            } finally {
+                // 6. Restore Button Normal State
+                submitBtn.disabled = false;
+                btnText.style.display = 'inline';
+                btnSpinner.style.display = 'none';
+            }
+        });
+
+        // Mobile navbar menu toggle handler
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-links-wrapper');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function() {
+                    toggle.classList.toggle('open');
+                    menu.classList.toggle('active');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

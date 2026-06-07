@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Bengaluru House Price Predictor</title>
+    <!-- Link to our modern glassmorphic stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <main class="container" style="max-width: 460px;">
+        <!-- NAVIGATION BAR: Glassmorphism tabs -->
+        <nav class="nav-bar">
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+            <div class="nav-links-wrapper" id="nav-links-wrapper">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/search" class="nav-link">Search</a>
+                <a href="/trends" class="nav-link">Trends</a>
+                <a href="/login" class="nav-link active">Login</a>
+                <a href="/register" class="nav-link">Register</a>
+            </div>
+        </nav>
+
+        <!-- HEADER -->
+        <header>
+            <h1>Login</h1>
+            <p>Welcome back! Sign in to access your predictions dashboard.</p>
+        </header>
+
+        <!-- FLASH ALERTS -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alert-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- LOGIN FORM -->
+        <form id="login-form" action="/login" method="POST" class="prediction-form" novalidate>
+            <!-- Username or Email -->
+            <div class="form-group">
+                <label for="username_or_email">Username or Email <span>*</span></label>
+                <div class="input-wrapper">
+                    <input type="text" id="username_or_email" name="username_or_email" placeholder="Type username or email..." required>
+                </div>
+                <span id="login-id-error" class="error-msg">Please enter your username or email address.</span>
+            </div>
+
+            <!-- Password -->
+            <div class="form-group">
+                <label for="password">Password <span>*</span></label>
+                <div class="input-wrapper">
+                    <input type="password" id="password" name="password" placeholder="••••••••" required>
+                </div>
+                <span id="login-pass-error" class="error-msg">Please enter your password.</span>
+            </div>
+
+            <!-- SUBMIT BUTTON -->
+            <button type="submit" class="submit-btn" style="margin-top: 10px;">
+                <span>Sign In</span>
+            </button>
+        </form>
+
+        <!-- Forgot Password Placeholder Link -->
+        <div style="margin-top: 20px; text-align: center; font-size: 0.85rem;">
+            <a href="/forgot_password" style="color: var(--text-secondary); text-decoration: none; font-weight: 400; transition: var(--transition-smooth);" onmouseover="this.style.color='#f3f4f6'" onmouseout="this.style.color='var(--text-secondary)'">Forgot Password?</a>
+        </div>
+
+        <div style="margin-top: 20px; text-align: center; font-size: 0.9rem; color: var(--text-secondary);">
+            Don't have an account? <a href="/register" style="color: var(--accent-indigo); text-decoration: none; font-weight: 500;">Register here</a>
+        </div>
+
+        <!-- FOOTER -->
+        <footer>
+            <p>CSE B.Tech Final Year Project Standard | User Login Interface</p>
+        </footer>
+    </main>
+
+    <!-- Frontend validation script -->
+    <script>
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            const userInput = document.getElementById('username_or_email');
+            const passInput = document.getElementById('password');
+
+            let isValid = true;
+
+            userInput.classList.remove('input-invalid');
+            passInput.classList.remove('input-invalid');
+            document.querySelectorAll('.error-msg').forEach(el => el.style.display = 'none');
+
+            if (!userInput.value.trim()) {
+                userInput.classList.add('input-invalid');
+                document.getElementById('login-id-error').style.display = 'block';
+                isValid = false;
+            }
+
+            if (!passInput.value) {
+                passInput.classList.add('input-invalid');
+                document.getElementById('login-pass-error').style.display = 'block';
+                isValid = false;
+            }
+
+            if (!isValid) {
+                e.preventDefault();
+            }
+        });
+
+        // Mobile navbar menu toggle handler
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-links-wrapper');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function() {
+                    toggle.classList.toggle('open');
+                    menu.classList.toggle('active');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

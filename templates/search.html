@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Properties | Bengaluru House Price Predictor</title>
+    <!-- Link to our modern glassmorphic stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .search-results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 25px;
+        }
+        .property-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            transition: var(--transition-smooth);
+            position: relative;
+            overflow: hidden;
+        }
+        .property-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--card-hover-border);
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.15);
+        }
+        .property-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--accent-gradient);
+            opacity: 0.8;
+        }
+        .property-tag {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 8px;
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+        .property-price {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--success-color);
+            margin: 10px 0;
+        }
+        .property-specs {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 10px;
+            margin-top: 10px;
+        }
+        .slider-container {
+            margin: 20px 0;
+        }
+        .slider-values {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--accent-indigo);
+        }
+        .slider-wrapper {
+            position: relative;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+        .slider-wrapper input[type="range"] {
+            position: absolute;
+            width: 100%;
+            height: 8px;
+            background: none;
+            pointer-events: none;
+            -webkit-appearance: none;
+            appearance: none;
+            margin: 0;
+        }
+        .slider-wrapper input[type="range"]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: var(--accent-indigo);
+            pointer-events: auto;
+            -webkit-appearance: none;
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-glow);
+            transition: var(--transition-smooth);
+        }
+        .slider-wrapper input[type="range"]::-webkit-slider-thumb:hover {
+            background: var(--text-primary);
+            transform: scale(1.1);
+        }
+        /* Style select and options dropdown */
+        select option {
+            background-color: #1a1f36;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+    <main class="container wide-layout" style="max-width: 900px;">
+        <!-- NAVIGATION BAR: Glassmorphism tabs -->
+        <nav class="nav-bar">
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+            <div class="nav-links-wrapper" id="nav-links-wrapper">
+                <a href="/" class="nav-link">Home</a>
+                {% if session.get('user_id') %}
+                    <a href="/dashboard" class="nav-link">Dashboard</a>
+                    <a href="/search" class="nav-link active">Search</a>
+                    <a href="/trends" class="nav-link">Trends</a>
+                    <a href="/compare" class="nav-link">Compare</a>
+                    <a href="/history" class="nav-link">History</a>
+                    <a href="/admin" class="nav-link">Admin</a>
+                    <a href="/logout" class="nav-link">Logout</a>
+                {% else %}
+                    <a href="/search" class="nav-link active">Search</a>
+                    <a href="/trends" class="nav-link">Trends</a>
+                    <a href="/login" class="nav-link">Login</a>
+                    <a href="/register" class="nav-link">Register</a>
+                {% endif %}
+            </div>
+        </nav>
+
+        <!-- HEADER -->
+        <header>
+            <h1>Search Properties</h1>
+            <p>Explore listings matching your criteria from our 25,000-listing Bengaluru catalog.</p>
+        </header>
+
+        <!-- SEARCH FORM -->
+        <form action="/search" method="GET" class="prediction-form" style="margin-bottom: 30px;">
+            <div class="form-grid">
+                <!-- Main Area -->
+                <div class="form-group">
+                    <label for="main_area">Main Area</label>
+                    <div class="input-wrapper select-wrapper">
+                        <select id="main_area" name="main_area">
+                            <option value="">All Main Areas</option>
+                            {% for area in areas %}
+                                <option value="{{ area }}" {% if filters.main_area == area %}selected{% endif %}>{{ area }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Sub-Area -->
+                <div class="form-group">
+                    <label for="sub_area">Sub-Area</label>
+                    <div class="input-wrapper select-wrapper">
+                        <select id="sub_area" name="sub_area">
+                            <option value="">All Sub-Areas</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-grid-three">
+                <!-- Property Type -->
+                <div class="form-group">
+                    <label for="property_type">Property Type</label>
+                    <div class="input-wrapper select-wrapper">
+                        <select id="property_type" name="property_type">
+                            <option value="">All Types</option>
+                            <option value="Apartment" {% if filters.property_type == 'Apartment' %}selected{% endif %}>Apartment</option>
+                            <option value="Villa" {% if filters.property_type == 'Villa' %}selected{% endif %}>Villa</option>
+                            <option value="Independent House" {% if filters.property_type == 'Independent House' %}selected{% endif %}>Independent House</option>
+                            <option value="Commercial Property" {% if filters.property_type == 'Commercial Property' %}selected{% endif %}>Commercial Property</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- BHK -->
+                <div class="form-group">
+                    <label for="bhk">Bedrooms (BHK)</label>
+                    <div class="input-wrapper select-wrapper">
+                        <select id="bhk" name="bhk">
+                            <option value="">Any BHK</option>
+                            {% for b in range(1, 6) %}
+                                <option value="{{ b }}" {% if filters.bhk == b|string %}selected{% endif %}>{{ b }} BHK</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Bathrooms -->
+                <div class="form-group">
+                    <label for="bath">Bathrooms</label>
+                    <div class="input-wrapper select-wrapper">
+                        <select id="bath" name="bath">
+                            <option value="">Any Bathrooms</option>
+                            {% for bt in range(1, 6) %}
+                                <option value="{{ bt }}" {% if filters.bath == bt|string %}selected{% endif %}>{{ bt }} Bathrooms</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Budget Range Slider -->
+            <div class="slider-container">
+                <label style="display: block; font-size: 0.9rem; font-weight: 500; margin-bottom: 8px; color: var(--text-primary);">Budget Range</label>
+                <div class="slider-values">
+                    <span id="min-price-display">₹10 Lakhs</span>
+                    <span id="max-price-display">₹5 Crores</span>
+                </div>
+                <div class="slider-wrapper">
+                    <!-- Layered range inputs for min and max -->
+                    <input type="range" id="min-price-slider" min="10" max="500" value="{% if filters.min_price %}{{ filters.min_price }}{% else %}10{% endif %}" step="5">
+                    <input type="range" id="max-price-slider" min="10" max="500" value="{% if filters.max_price %}{{ filters.max_price }}{% else %}500{% endif %}" step="5">
+                </div>
+                <!-- Hidden inputs to submit min/max price values -->
+                <input type="hidden" id="min_price" name="min_price" value="{% if filters.min_price %}{{ filters.min_price }}{% else %}10{% endif %}">
+                <input type="hidden" id="max_price" name="max_price" value="{% if filters.max_price %}{{ filters.max_price }}{% else %}500{% endif %}">
+            </div>
+
+            <!-- Sorting & Search Button -->
+            <div style="display: flex; gap: 20px; align-items: flex-end; margin-top: 15px; flex-wrap: wrap;">
+                <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+                    <label for="sort_by">Sort By</label>
+                    <div class="input-wrapper select-wrapper">
+                        <select id="sort_by" name="sort_by">
+                            <option value="">Select Sorting...</option>
+                            <option value="price_asc" {% if filters.sort_by == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                            <option value="price_desc" {% if filters.sort_by == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                            <option value="bhk" {% if filters.sort_by == 'bhk' %}selected{% endif %}>Bedrooms</option>
+                            <option value="bath" {% if filters.sort_by == 'bath' %}selected{% endif %}>Bathrooms</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="submit-btn" style="flex: 1; min-width: 200px; height: 48px; margin-top: 0; padding: 0 16px;">
+                    <span>Filter Listings</span>
+                </button>
+            </div>
+        </form>
+
+        <!-- RESULTS SECTION -->
+        <section class="results-section">
+            <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">
+                Search Results ({{ results|length }} matching listings shown)
+            </h2>
+
+            {% if results %}
+                <div class="search-results-grid">
+                    {% for item in results %}
+                        <div class="property-card">
+                            <span class="property-tag">{{ item.property_type }}</span>
+                            <h4 style="font-size: 1rem; font-weight: 600; color: var(--text-primary); text-overflow: ellipsis; white-space: nowrap; overflow: hidden;" title="{{ item.area }}">
+                                {{ item.area }}
+                            </h4>
+                            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 5px;">{{ item.sub_area }}</p>
+                            
+                            <div class="property-price">
+                                {% if item.price < 100 %}
+                                    ₹ {{ "%.2f"|format(item.price) }} Lakhs
+                                {% else %}
+                                    ₹ {{ "%.2f"|format(item.price / 100) }} Crores
+                                {% endif %}
+                            </div>
+
+                            <div class="property-specs">
+                                <div>📐 {{ item.total_sqft|int }} sqft</div>
+                                <div>🛏️ {{ item.bhk }} BHK</div>
+                                <div>🛁 {{ item.bath }} Baths</div>
+                                <div style="text-align: right; color: var(--accent-indigo); font-weight: 500;">
+                                    ₹{{ "%.0f"|format(item.price * 100000 / item.total_sqft) }}/sqft
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div style="text-align: center; padding: 40px; background: rgba(255,255,255,0.02); border: 1px dashed var(--card-border); border-radius: var(--radius-md); color: var(--text-secondary); margin-top: 20px;">
+                    <p style="font-size: 1.1rem; margin-bottom: 8px;">No properties match your filter parameters.</p>
+                    <p style="font-size: 0.85rem;">Try widening your budget range or choosing another location.</p>
+                </div>
+            {% endif %}
+        </section>
+
+        <!-- FOOTER -->
+        <footer>
+            <p>Bengaluru Price Predictor System | CSE Final Year Project</p>
+        </footer>
+    </main>
+
+    <!-- JS for dependent dropdowns and budget slider -->
+    <script>
+        // Pre-cached sub-areas from Flask
+        const areaSubAreas = {{ area_sub_areas|tojson }};
+        const currentSubAreaFilter = "{{ filters.sub_area }}";
+
+        const mainAreaSelect = document.getElementById('main_area');
+        const subAreaSelect = document.getElementById('sub_area');
+
+        function updateSubAreas() {
+            const selectedArea = mainAreaSelect.value;
+            subAreaSelect.innerHTML = '<option value="">All Sub-Areas</option>';
+
+            if (selectedArea && areaSubAreas[selectedArea]) {
+                areaSubAreas[selectedArea].forEach(subArea => {
+                    const opt = document.createElement('option');
+                    opt.value = subArea;
+                    opt.textContent = subArea;
+                    if (subArea === currentSubAreaFilter) {
+                        opt.selected = true;
+                    }
+                    subAreaSelect.appendChild(opt);
+                });
+            }
+        }
+
+        mainAreaSelect.addEventListener('change', updateSubAreas);
+        updateSubAreas(); // Initialize on page load
+
+        // Budget Slider Logic
+        const minSlider = document.getElementById('min-price-slider');
+        const maxSlider = document.getElementById('max-price-slider');
+        const minDisplay = document.getElementById('min-price-display');
+        const maxDisplay = document.getElementById('max-price-display');
+        const minHidden = document.getElementById('min_price');
+        const maxHidden = document.getElementById('max_price');
+
+        function formatLakhs(value) {
+            if (value < 100) {
+                return `₹${value} Lakhs`;
+            } else {
+                const cr = value / 100;
+                return `₹${cr.toFixed(2).replace(/\.00$/, '')} Crores`;
+            }
+        }
+
+        function updateSliders() {
+            let minVal = parseInt(minSlider.value);
+            let maxVal = parseInt(maxSlider.value);
+
+            if (minVal > maxVal) {
+                // Keep them from crossing
+                if (this === minSlider) {
+                    minSlider.value = maxVal;
+                    minVal = maxVal;
+                } else {
+                    maxSlider.value = minVal;
+                    maxVal = minVal;
+                }
+            }
+
+            minDisplay.textContent = formatLakhs(minVal);
+            maxDisplay.textContent = formatLakhs(maxVal);
+
+            minHidden.value = minVal;
+            maxHidden.value = maxVal;
+        }
+
+        minSlider.addEventListener('input', updateSliders);
+        maxSlider.addEventListener('input', updateSliders);
+
+        // Run once on load to display correct values from filters
+        updateSliders();
+
+        // Mobile navbar menu toggle handler
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-links-wrapper');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function() {
+                    toggle.classList.toggle('open');
+                    menu.classList.toggle('active');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

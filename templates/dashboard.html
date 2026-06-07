@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Bengaluru House Price Predictor</title>
+    <!-- Link to our modern glassmorphic stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <main class="container wide-layout" style="max-width: 800px;">
+        <!-- NAVIGATION BAR: Glassmorphism tabs -->
+        <nav class="nav-bar">
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+            <div class="nav-links-wrapper" id="nav-links-wrapper">
+                <a href="/" class="nav-link">Home</a>
+                {% if session.get('user_id') %}
+                    <a href="/dashboard" class="nav-link active">Dashboard</a>
+                    <a href="/search" class="nav-link">Search</a>
+                    <a href="/trends" class="nav-link">Trends</a>
+                    <a href="/compare" class="nav-link">Compare</a>
+                    <a href="/history" class="nav-link">History</a>
+                    <a href="/admin" class="nav-link">Admin</a>
+                    <a href="/logout" class="nav-link">Logout</a>
+                {% else %}
+                    <a href="/search" class="nav-link">Search</a>
+                    <a href="/trends" class="nav-link">Trends</a>
+                    <a href="/login" class="nav-link">Login</a>
+                    <a href="/register" class="nav-link">Register</a>
+                {% endif %}
+            </div>
+        </nav>
+
+        <!-- HEADER -->
+        <header>
+            <h1>User Dashboard</h1>
+            <p>Welcome back, <strong>{{ session.get('full_name') }}</strong>! Here is an overview of your activity.</p>
+        </header>
+
+        <!-- FLASH ALERTS -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alert-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- DASHBOARD STATS CARDS -->
+        <div class="metrics-grid" style="margin-bottom: 30px;">
+            <!-- Total Predictions -->
+            <div class="metric-card">
+                <h3>Total Predictions</h3>
+                <div class="metric-value" style="font-size: 2.2rem; margin-top: 10px;">{{ total_predictions }}</div>
+                <div class="metric-detail">Queries Logged</div>
+            </div>
+            <!-- Favorite City -->
+            <div class="metric-card">
+                <h3>Favorite City</h3>
+                <div class="metric-value" style="font-size: 1.6rem; margin-top: 15px; color: var(--accent-indigo);">{{ favorite_city }}</div>
+                <div class="metric-detail">Most Searched City</div>
+            </div>
+            <!-- Most Used Property Type -->
+            <div class="metric-card">
+                <h3>Favorite Property Type</h3>
+                <div class="metric-value" style="font-size: 1.4rem; margin-top: 18px; color: var(--success-color);">{{ favorite_type }}</div>
+                <div class="metric-detail">Preferred Property Type</div>
+            </div>
+        </div>
+
+        <!-- QUICK LINKS -->
+        <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 20px; margin-bottom: 30px;">
+            <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 15px;">Quick Actions</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                <a href="/" class="btn-secondary" style="text-decoration: none;">🏠 New Prediction</a>
+                <a href="/history" class="btn-secondary" style="text-decoration: none;">🗂️ View History Registry</a>
+                <a href="/compare" class="btn-secondary" style="text-decoration: none;">⚖️ Compare Properties</a>
+            </div>
+        </div>
+
+        <!-- RECENT PREDICTIONS -->
+        <section class="history-table-wrapper">
+            <h3 style="font-size: 1.1rem; font-weight: 600; padding: 16px 16px 8px; border-bottom: 1px solid var(--card-border);">Recent Logged Predictions</h3>
+            {% if recent_predictions | length > 0 %}
+            <div style="overflow-x: auto;">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Location</th>
+                            <th>Area</th>
+                            <th>BHK/Bath</th>
+                            <th>Final Est.</th>
+                            <th>Model</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in recent_predictions %}
+                        <tr>
+                            <td class="text-nowrap">{{ record.timestamp.split(' ')[0] }}</td>
+                            <td>
+                                <strong>
+                                    {% if record.main_area %}
+                                        {{ record.main_area }} ({{ record.sub_area }})
+                                    {% else %}
+                                        {{ record.location }}
+                                    {% endif %}
+                                </strong>
+                            </td>
+                            <td>{{ record.area | int }} sqft</td>
+                            <td>{{ record.bhk }} BHK / {{ record.bath }} Bath</td>
+                            <td class="text-success"><strong>₹{{ "%.2f" | format(record.predicted_price) }}L</strong></td>
+                            <td>
+                                {% if record.model_used == 'lr' %}
+                                <span class="model-badge badge-lr">LR</span>
+                                {% elif record.model_used == 'dt' %}
+                                <span class="model-badge badge-dt">DT</span>
+                                {% else %}
+                                <span class="model-badge badge-rf">RF</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="/export/pdf/{{ record.id }}" class="btn-table-pdf">PDF</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding: 30px;">
+                <p>You have not made any predictions yet.</p>
+                <a href="/" class="submit-btn" style="display: inline-block; text-decoration: none; font-size: 0.9rem; padding: 10px 20px;">Run First Prediction</a>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- FOOTER -->
+        <footer>
+            <p>CSE B.Tech Final Year Project Standard | User Dashboard</p>
+        </footer>
+    </main>
+
+    <!-- Mobile navbar menu toggle handler -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-links-wrapper');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function() {
+                    toggle.classList.toggle('open');
+                    menu.classList.toggle('active');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

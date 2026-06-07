@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compare Properties | Bengaluru House Price Predictor</title>
+    <!-- Link to our modern glassmorphic stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <main class="container wide-layout" style="max-width: 840px;">
+        <!-- NAVIGATION BAR: Glassmorphism tabs -->
+        <nav class="nav-bar">
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+            <div class="nav-links-wrapper" id="nav-links-wrapper">
+                <a href="/" class="nav-link">Home</a>
+                {% if session.get('user_id') %}
+                    <a href="/dashboard" class="nav-link">Dashboard</a>
+                    <a href="/search" class="nav-link">Search</a>
+                    <a href="/trends" class="nav-link">Trends</a>
+                    <a href="/compare" class="nav-link active">Compare</a>
+                    <a href="/history" class="nav-link">History</a>
+                    <a href="/admin" class="nav-link">Admin</a>
+                    <a href="/logout" class="nav-link">Logout</a>
+                {% else %}
+                    <a href="/search" class="nav-link">Search</a>
+                    <a href="/trends" class="nav-link">Trends</a>
+                    <a href="/login" class="nav-link">Login</a>
+                    <a href="/register" class="nav-link">Register</a>
+                {% endif %}
+            </div>
+        </nav>
+
+        <!-- HEADER -->
+        <header>
+            <h1>Property Comparison Tool</h1>
+            <p>Input specifications for two properties to calculate and compare their market valuations side-by-side.</p>
+        </header>
+
+        <!-- TWO COLUMN FORM -->
+        <form id="compare-form" class="prediction-form" novalidate>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                <!-- PROPERTY 1 COLUMN -->
+                <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 20px;">
+                    <h3 style="font-size: 1.05rem; font-weight: 600; margin-bottom: 15px; color: var(--accent-indigo); text-align: center;">Property 1 Specifications</h3>
+                    
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="p1_total_sqft">Area (Square Feet) <span>*</span></label>
+                        <div class="input-wrapper">
+                            <input type="number" id="p1_total_sqft" placeholder="e.g. 1200" required min="200" max="10000">
+                        </div>
+                        <span id="p1-sqft-error" class="error-msg">Valid area: 200 - 10,000 sqft.</span>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="p1_main_area">Main Area <span>*</span></label>
+                        <div class="input-wrapper select-wrapper">
+                            <select id="p1_main_area" required>
+                                <option value="" disabled selected>Select Main Area...</option>
+                                {% for area in areas %}
+                                    <option value="{{ area }}">{{ area }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <span id="p1-main-area-error" class="error-msg">Please select a valid main area.</span>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="p1_sub_area">Sub-Area <span>*</span></label>
+                        <div class="input-wrapper select-wrapper">
+                            <select id="p1_sub_area" required>
+                                <option value="" disabled selected>Select Sub-Area...</option>
+                            </select>
+                        </div>
+                        <span id="p1-sub-area-error" class="error-msg">Please select a valid sub-area.</span>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="p1_bhk">Bedrooms (BHK)</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="p1_bhk" placeholder="2" required min="1" max="10">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="p1_bath">Bathrooms</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="p1_bath" placeholder="2" required min="1" max="10">
+                            </div>
+                        </div>
+                    </div>
+                    <span id="p1-bhk-error" class="error-msg" style="text-align: center;">BHK/Bath ranges: 1 - 10.</span>
+                </div>
+
+                <!-- PROPERTY 2 COLUMN -->
+                <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 20px;">
+                    <h3 style="font-size: 1.05rem; font-weight: 600; margin-bottom: 15px; color: var(--accent-violet); text-align: center;">Property 2 Specifications</h3>
+                    
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="p2_total_sqft">Area (Square Feet) <span>*</span></label>
+                        <div class="input-wrapper">
+                            <input type="number" id="p2_total_sqft" placeholder="e.g. 1800" required min="200" max="10000">
+                        </div>
+                        <span id="p2-sqft-error" class="error-msg">Valid area: 200 - 10,000 sqft.</span>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="p2_main_area">Main Area <span>*</span></label>
+                        <div class="input-wrapper select-wrapper">
+                            <select id="p2_main_area" required>
+                                <option value="" disabled selected>Select Main Area...</option>
+                                {% for area in areas %}
+                                    <option value="{{ area }}">{{ area }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <span id="p2-main-area-error" class="error-msg">Please select a valid main area.</span>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label for="p2_sub_area">Sub-Area <span>*</span></label>
+                        <div class="input-wrapper select-wrapper">
+                            <select id="p2_sub_area" required>
+                                <option value="" disabled selected>Select Sub-Area...</option>
+                            </select>
+                        </div>
+                        <span id="p2-sub-area-error" class="error-msg">Please select a valid sub-area.</span>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="p2_bhk">Bedrooms (BHK)</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="p2_bhk" placeholder="3" required min="1" max="10">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="p2_bath">Bathrooms</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="p2_bath" placeholder="3" required min="1" max="10">
+                            </div>
+                        </div>
+                    </div>
+                    <span id="p2-bhk-error" class="error-msg" style="text-align: center;">BHK/Bath ranges: 1 - 10.</span>
+                </div>
+            </div>
+
+            <!-- SUBMIT COMPARE BUTTON -->
+            <button type="submit" id="compare-btn" class="submit-btn">
+                <span id="btn-text">Run Comparison Analysis</span>
+                <div id="btn-spinner" class="spinner"></div>
+            </button>
+        </form>
+
+        <!-- COMPARISON RESULTS PANEL -->
+        <section id="compare-result-section" class="result-section" style="padding: 24px; text-align: left;">
+            <h2 style="font-size: 1.3rem; font-weight: 600; text-align: center; margin-bottom: 20px; color: var(--text-primary);">Valuation Analysis Results</h2>
+            
+            <!-- Valuation Comparison Display -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: center; margin-bottom: 25px;">
+                <div style="background: rgba(99, 102, 241, 0.05); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: var(--radius-md); padding: 15px;">
+                    <h4 style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 5px;">Property 1 (Best Model)</h4>
+                    <div id="p1-price-display" style="font-size: 1.8rem; font-weight: 700; color: var(--success-color);">₹ 0.00 Lakhs</div>
+                    <div id="p1-matched-loc" style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 5px;"></div>
+                </div>
+                <div style="background: rgba(139, 92, 246, 0.05); border: 1px solid rgba(139, 92, 246, 0.2); border-radius: var(--radius-md); padding: 15px;">
+                    <h4 style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 5px;">Property 2 (Best Model)</h4>
+                    <div id="p2-price-display" style="font-size: 1.8rem; font-weight: 700; color: var(--success-color);">₹ 0.00 Lakhs</div>
+                    <div id="p2-matched-loc" style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 5px;"></div>
+                </div>
+            </div>
+
+            <!-- Variance Alert Banner -->
+            <div id="variance-banner" style="background: rgba(255,255,255,0.02); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 15px; text-align: center; margin-bottom: 25px; font-weight: 500;">
+                Calculated Variance Analysis
+            </div>
+
+            <!-- Specification Details Comparison Table -->
+            <div class="history-table-wrapper">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Specification</th>
+                            <th>Property 1</th>
+                            <th>Property 2</th>
+                            <th>Variance / Delta</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Input Location</strong></td>
+                            <td id="p1-spec-loc"></td>
+                            <td id="p2-spec-loc"></td>
+                            <td style="color: var(--text-secondary);">Qualitative Diff</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Area (sqft)</strong></td>
+                            <td id="p1-spec-area"></td>
+                            <td id="p2-spec-area"></td>
+                            <td id="delta-spec-area"></td>
+                        </tr>
+                        <tr>
+                            <td><strong>BHK / Bath</strong></td>
+                            <td id="p1-spec-bhk"></td>
+                            <td id="p2-spec-bhk"></td>
+                            <td style="color: var(--text-secondary);">Dimensional Diff</td>
+                        </tr>
+                        <tr style="border-top: 2px solid var(--card-border);">
+                            <td><strong>Linear Regression Price</strong></td>
+                            <td id="p1-val-lr" style="font-weight: 600;"></td>
+                            <td id="p2-val-lr" style="font-weight: 600;"></td>
+                            <td id="delta-val-lr" style="font-weight: 600;"></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Decision Tree Price</strong></td>
+                            <td id="p1-val-dt" style="font-weight: 600;"></td>
+                            <td id="p2-val-dt" style="font-weight: 600;"></td>
+                            <td id="delta-val-dt" style="font-weight: 600;"></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Random Forest Price</strong></td>
+                            <td id="p1-val-rf" style="font-weight: 600;"></td>
+                            <td id="p2-val-rf" style="font-weight: 600;"></td>
+                            <td id="delta-val-rf" style="font-weight: 600;"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer>
+            <p>CSE B.Tech Final Year Project Standard | Property Comparisons</p>
+        </footer>
+    </main>
+
+    <!-- Inject Area-SubArea mapping dictionary -->
+    <script>
+        const areaSubAreas = {{ area_sub_areas | tojson | safe }};
+        
+        // Dynamic Dropdown population handlers
+        const p1MainArea = document.getElementById('p1_main_area');
+        const p1SubArea = document.getElementById('p1_sub_area');
+        const p2MainArea = document.getElementById('p2_main_area');
+        const p2SubArea = document.getElementById('p2_sub_area');
+        
+        p1MainArea.addEventListener('change', function() {
+            const selected = this.value;
+            p1SubArea.innerHTML = '<option value="" disabled selected>Select Sub-Area...</option>';
+            if (areaSubAreas[selected]) {
+                areaSubAreas[selected].forEach(sub => {
+                    const opt = document.createElement('option');
+                    opt.value = sub;
+                    opt.textContent = sub;
+                    p1SubArea.appendChild(opt);
+                });
+            }
+        });
+        
+        p2MainArea.addEventListener('change', function() {
+            const selected = this.value;
+            p2SubArea.innerHTML = '<option value="" disabled selected>Select Sub-Area...</option>';
+            if (areaSubAreas[selected]) {
+                areaSubAreas[selected].forEach(sub => {
+                    const opt = document.createElement('option');
+                    opt.value = sub;
+                    opt.textContent = sub;
+                    p2SubArea.appendChild(opt);
+                });
+            }
+        });
+    </script>
+
+    <!-- Client-side Comparison Script -->
+    <script>
+        document.getElementById('compare-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // Property 1 elements
+            const p1Sqft = document.getElementById('p1_total_sqft');
+            const p1MainSelect = document.getElementById('p1_main_area');
+            const p1SubSelect = document.getElementById('p1_sub_area');
+            const p1Bhk = document.getElementById('p1_bhk');
+            const p1Bath = document.getElementById('p1_bath');
+
+            // Property 2 elements
+            const p2Sqft = document.getElementById('p2_total_sqft');
+            const p2MainSelect = document.getElementById('p2_main_area');
+            const p2SubSelect = document.getElementById('p2_sub_area');
+            const p2Bhk = document.getElementById('p2_bhk');
+            const p2Bath = document.getElementById('p2_bath');
+
+            const submitBtn = document.getElementById('compare-btn');
+            const btnText = document.getElementById('btn-text');
+            const btnSpinner = document.getElementById('btn-spinner');
+            const resultSection = document.getElementById('compare-result-section');
+
+            // Clean errors
+            document.querySelectorAll('.error-msg').forEach(el => el.style.display = 'none');
+            [p1Sqft, p1MainSelect, p1SubSelect, p2Sqft, p2MainSelect, p2SubSelect].forEach(el => el.classList.remove('input-invalid'));
+
+            let isValid = true;
+
+            // Property 1 Validation
+            const p1SqftVal = parseFloat(p1Sqft.value);
+            if (isNaN(p1SqftVal) || p1SqftVal < 200 || p1SqftVal > 10000) {
+                p1Sqft.classList.add('input-invalid');
+                document.getElementById('p1-sqft-error').style.display = 'block';
+                isValid = false;
+            }
+            if (!p1MainSelect.value) {
+                p1MainSelect.classList.add('input-invalid');
+                document.getElementById('p1-main-area-error').style.display = 'block';
+                isValid = false;
+            }
+            if (!p1SubSelect.value) {
+                p1SubSelect.classList.add('input-invalid');
+                document.getElementById('p1-sub-area-error').style.display = 'block';
+                isValid = false;
+            }
+            const p1BhkVal = parseInt(p1Bhk.value) || 2;
+            const p1BathVal = parseInt(p1Bath.value) || 2;
+            if (p1BhkVal < 1 || p1BhkVal > 10 || p1BathVal < 1 || p1BathVal > 10) {
+                document.getElementById('p1-bhk-error').style.display = 'block';
+                isValid = false;
+            }
+
+            // Property 2 Validation
+            const p2SqftVal = parseFloat(p2Sqft.value);
+            if (isNaN(p2SqftVal) || p2SqftVal < 200 || p2SqftVal > 10000) {
+                p2Sqft.classList.add('input-invalid');
+                document.getElementById('p2-sqft-error').style.display = 'block';
+                isValid = false;
+            }
+            if (!p2MainSelect.value) {
+                p2MainSelect.classList.add('input-invalid');
+                document.getElementById('p2-main-area-error').style.display = 'block';
+                isValid = false;
+            }
+            if (!p2SubSelect.value) {
+                p2SubSelect.classList.add('input-invalid');
+                document.getElementById('p2-sub-area-error').style.display = 'block';
+                isValid = false;
+            }
+            const p2BhkVal = parseInt(p2Bhk.value) || 3;
+            const p2BathVal = parseInt(p2Bath.value) || 3;
+            if (p2BhkVal < 1 || p2BhkVal > 10 || p2BathVal < 1 || p2BathVal > 10) {
+                document.getElementById('p2-bhk-error').style.display = 'block';
+                isValid = false;
+            }
+
+            if (!isValid) return;
+
+            // Loading state
+            submitBtn.disabled = true;
+            btnText.style.display = 'none';
+            btnSpinner.style.display = 'block';
+            resultSection.classList.remove('show');
+
+            try {
+                // Fetch Property 1 prediction
+                const res1 = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        total_sqft: p1SqftVal,
+                        area: p1MainSelect.value,
+                        sub_area: p1SubSelect.value,
+                        bhk: p1BhkVal,
+                        bath: p1BathVal
+                    })
+                });
+                const data1 = await res1.json();
+
+                // Fetch Property 2 prediction
+                const res2 = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        total_sqft: p2SqftVal,
+                        area: p2MainSelect.value,
+                        sub_area: p2SubSelect.value,
+                        bhk: p2BhkVal,
+                        bath: p2BathVal
+                    })
+                });
+                const data2 = await res2.json();
+
+                if (res1.ok && res2.ok) {
+                    // Update Displays
+                    document.getElementById('p1-price-display').textContent = `₹ ${data1.predicted_price.toFixed(2)} Lakhs`;
+                    document.getElementById('p2-price-display').textContent = `₹ ${data2.predicted_price.toFixed(2)} Lakhs`;
+                    
+                    document.getElementById('p1-matched-loc').innerHTML = `Matched location: <strong>${data1.matched_location}</strong>`;
+                    document.getElementById('p2-matched-loc').innerHTML = `Matched location: <strong>${data2.matched_location}</strong>`;
+
+                    // Specs Table filling
+                    document.getElementById('p1-spec-loc').textContent = data1.matched_location;
+                    document.getElementById('p2-spec-loc').textContent = data2.matched_location;
+                    
+                    document.getElementById('p1-spec-area').textContent = `${p1SqftVal} sqft`;
+                    document.getElementById('p2-spec-area').textContent = `${p2SqftVal} sqft`;
+                    const areaDiff = p1SqftVal - p2SqftVal;
+                    document.getElementById('delta-spec-area').innerHTML = `<span style="color: ${areaDiff >= 0 ? '#34d399' : '#f87171'}">${areaDiff >= 0 ? '+' : ''}${areaDiff} sqft</span>`;
+
+                    document.getElementById('p1-spec-bhk').textContent = `${p1BhkVal} BHK / ${p1BathVal} Bath`;
+                    document.getElementById('p2-spec-bhk').textContent = `${p2BhkVal} BHK / ${p2BathVal} Bath`;
+
+                    // Estimates & Deltas
+                    const lrDiff = data1.prices.lr - data2.prices.lr;
+                    document.getElementById('p1-val-lr').textContent = `₹ ${data1.prices.lr.toFixed(2)}L`;
+                    document.getElementById('p2-val-lr').textContent = `₹ ${data2.prices.lr.toFixed(2)}L`;
+                    document.getElementById('delta-val-lr').innerHTML = `<span style="color: ${lrDiff >= 0 ? '#34d399' : '#f87171'}">${lrDiff >= 0 ? '+' : ''}${lrDiff.toFixed(2)}L</span>`;
+
+                    const dtDiff = data1.prices.dt - data2.prices.dt;
+                    document.getElementById('p1-val-dt').textContent = `₹ ${data1.prices.dt.toFixed(2)}L`;
+                    document.getElementById('p2-val-dt').textContent = `₹ ${data2.prices.dt.toFixed(2)}L`;
+                    document.getElementById('delta-val-dt').innerHTML = `<span style="color: ${dtDiff >= 0 ? '#34d399' : '#f87171'}">${dtDiff >= 0 ? '+' : ''}${dtDiff.toFixed(2)}L</span>`;
+
+                    const rfDiff = data1.prices.rf - data2.prices.rf;
+                    document.getElementById('p1-val-rf').textContent = `₹ ${data1.prices.rf.toFixed(2)}L`;
+                    document.getElementById('p2-val-rf').textContent = `₹ ${data2.prices.rf.toFixed(2)}L`;
+                    document.getElementById('delta-val-rf').innerHTML = `<span style="color: ${rfDiff >= 0 ? '#34d399' : '#f87171'}">${rfDiff >= 0 ? '+' : ''}${rfDiff.toFixed(2)}L</span>`;
+
+                    // Variance Banner Analysis
+                    const priceDiff = data1.predicted_price - data2.predicted_price;
+                    const pctDiff = ((Math.abs(priceDiff) / (data2.predicted_price || 1.0)) * 100).toFixed(1);
+                    
+                    if (priceDiff > 0) {
+                        document.getElementById('variance-banner').innerHTML = `⚖️ Property 1 is estimated to be <span style="color: var(--success-color);"><strong>₹ ${priceDiff.toFixed(2)} Lakhs (${pctDiff}%)</strong></span> MORE expensive than Property 2.`;
+                    } else if (priceDiff < 0) {
+                        document.getElementById('variance-banner').innerHTML = `⚖️ Property 1 is estimated to be <span style="color: #f87171;"><strong>₹ ${Math.abs(priceDiff).toFixed(2)} Lakhs (${pctDiff}%)</strong></span> LESS expensive than Property 2.`;
+                    } else {
+                        document.getElementById('variance-banner').innerHTML = `⚖️ Both properties have equivalent estimated valuations.`;
+                    }
+
+                    resultSection.classList.add('show');
+                } else {
+                    alert('An error occurred while compiling estimates.');
+                }
+            } catch (err) {
+                alert('Connection failure to Flask server.');
+                console.error(err);
+            } finally {
+                submitBtn.disabled = false;
+                btnText.style.display = 'inline';
+                btnSpinner.style.display = 'none';
+            }
+        });
+
+        // Mobile navbar menu toggle handler
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-links-wrapper');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function() {
+                    toggle.classList.toggle('open');
+                    menu.classList.toggle('active');
+                });
+            }
+        });
+    </script>
+</body>
+</html>
